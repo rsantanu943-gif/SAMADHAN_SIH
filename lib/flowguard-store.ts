@@ -12,6 +12,7 @@ import {
   OverlapRecord,
   EngineSettings
 } from './types';
+import { logger } from './logger';
 
 // Default Demo User Profile
 export interface CurrentUserProfile {
@@ -701,7 +702,7 @@ function setStorage<T>(key: string, value: T): void {
   try {
     localStorage.setItem(STORAGE_KEY_PREFIX + key, JSON.stringify(value));
   } catch (err) {
-    console.warn("Storage write failed", err);
+    logger.warn("Storage write failed", { err });
   }
 }
 
@@ -1106,6 +1107,44 @@ export const FlowGuardStore = {
 
     notifyListeners();
     return docs[idx];
+  },
+
+  batchVerifyDocuments(
+    docIds: string[],
+    status: DocumentRecord['verificationStatus'],
+    remarks: string,
+    actorName: string
+  ): number {
+    const docs = this.getDocuments();
+    const nowStr = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+    let count = 0;
+
+    for (let i = 0; i < docs.length; i++) {
+      if (docIds.includes(docs[i].id)) {
+        docs[i] = {
+          ...docs[i],
+          verificationStatus: status,
+          verifiedBy: actorName,
+          verifiedAt: nowStr,
+          verificationRemarks: remarks
+        };
+        count++;
+      }
+    }
+
+    docsState = docs;
+    setStorage("documents", docs);
+
+    this.logAudit({
+      actorName,
+      actorRole: this.getCurrentRole(),
+      action: `DOCUMENT_BATCH_${status}`,
+      targetType: "DOCUMENT",
+      targetId: `BATCH_${docIds.length}_DOCS`,
+      details: `Batch verification outcome for ${count} documents: ${status}. Remarks: ${remarks}`
+    });
+
+    return count;
   },
 
   uploadDocument(newDoc: Omit<DocumentRecord, "id" | "uploadDate" | "versionNumber">): DocumentRecord {
