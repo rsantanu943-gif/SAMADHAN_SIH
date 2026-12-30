@@ -26,23 +26,32 @@ const ROLE_INSTRUCTIONS: Record<string, string> = {
     "You are a Principal Information Security Compliance Auditor specializing in government telemetry systems, Zero Trust architecture, cryptographic ledger verification, and multi-state gateway security. You provide rigorous vulnerability analysis, technical mitigation plans, and audit readiness evaluations.",
 };
 
+const VALID_MODEL_MAP: Record<string, string> = {
+  "gemini-helium": "gemini-helium",
+  "gemini-3.5-flash-lite": "gemini-3.5-flash-lite",
+  "gemini-4-argon": "gemini-4-argon",
+  "gemini-3.8-flash": "gemini-helium",
+  "gemini-3.1-flash-lite": "gemini-3.5-flash-lite",
+};
+
 export async function POST(req: NextRequest) {
   let userQuery = "";
   let selectedRole = "compliance_officer";
-  let requestedModel = "gemini-3.8-flash";
+  let requestedModel = "gemini-helium";
 
   try {
     const body = await req.json();
     const {
       messages,
-      model = "gemini-3.8-flash",
+      model = "gemini-helium",
       role = "compliance_officer",
       enableSearch = true,
       customInstruction,
     } = body;
 
     selectedRole = role;
-    requestedModel = model;
+    const resolvedModel = VALID_MODEL_MAP[model] || "gemini-helium";
+    requestedModel = resolvedModel;
     if (Array.isArray(messages) && messages.length > 0) {
       userQuery = messages[messages.length - 1]?.content || "";
     }
@@ -51,6 +60,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Messages array is required." },
         { status: 400 }
+      );
+    }
+
+    if (!process.env.GEMINI_API_KEY) {
+      return NextResponse.json(
+        { error: "GEMINI_API_KEY is not configured on the server." },
+        { status: 500 }
       );
     }
 
@@ -81,7 +97,7 @@ export async function POST(req: NextRequest) {
     const tools = enableSearch ? [{ googleSearch: {} }] : undefined;
     const ai = getAIClient();
     const response = await ai.models.generateContent({
-      model: model || "gemini-3.8-flash",
+      model: resolvedModel,
       contents,
       config: {
         systemInstruction,

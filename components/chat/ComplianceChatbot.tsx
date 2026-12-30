@@ -79,7 +79,7 @@ export function ComplianceChatbot({
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState(initialContextPrompt || "");
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<string>("gemini-3.8-flash");
+  const [selectedModel, setSelectedModel] = useState<string>("gemini-helium");
   const [selectedRole, setSelectedRole] = useState<string>("compliance_officer");
   const [enableSearch, setEnableSearch] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -211,8 +211,8 @@ export function ComplianceChatbot({
               onChange={(e) => setSelectedModel(e.target.value)}
               className="bg-transparent text-xs font-medium text-[#263B32] focus:outline-none cursor-pointer"
             >
-              <option value="gemini-3.8-flash">gemini-3.8-flash (General + Search)</option>
-              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Fast Tasks)</option>
+              <option value="gemini-helium">gemini-helium (General + Search)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast Tasks)</option>
               <option value="gemini-4-argon">gemini-4-argon (Complex Legal Reasoning)</option>
             </select>
           </div>
